@@ -1,0 +1,119 @@
+﻿@page "/"
+@using TTI_StudentCampusHub.Models
+@rendermode InteractiveServer
+
+<PageTitle>Dashboard — TTI Student Campus Hub</PageTitle>
+
+@* ── Page header with student name and status badge ── *@
+<div class="page-header">
+    <div>
+        <h1>Welcome, Thabang</h1>
+        <p class="text-muted">
+            Student No: 2021045678 &middot; University of Johannesburg
+        </p>
+    </div>
+    <span class="status-badge status-approved">Bursary Approved</span>
+</div>
+
+@* ── Three summary cards at top ── *@
+<div class="stats-row">
+    <div class="stat-card">
+        <span class="stat-label">Bursary amount</span>
+        <span class="stat-value">R 45,000</span>
+    </div>
+    <div class="stat-card">
+        <span class="stat-label">Workshops enrolled</span>
+        <span class="stat-value">2 / 4</span>
+    </div>
+    <div class="stat-card">
+        <span class="stat-label">Modules completed</span>
+        <span class="stat-value">50%</span>
+    </div>
+</div>
+
+@* ── Upcoming workshops table ── *@
+<div class="section-card">
+    <h2>Upcoming workshops</h2>
+    <table class="data-table">
+        <thead>
+            <tr>
+                <th>Workshop</th>
+                <th>Date</th>
+                <th>Status</th>
+            </tr>
+        </thead>
+        <tbody>
+            @* This will loop through the mock workshop list below *@
+            @foreach (var w in workshops)
+            {
+                <tr>
+                    <td>@w.Name</td>
+                    <td>@w.Date.ToString("dd MMM yyyy")</td>
+                    <td>
+                        @if (w.Enrolled)
+                        {
+                            <span class="status-badge status-approved">
+                                Enrolled
+                            </span>
+                        }
+                        else
+                        {
+                            <span class="status-badge status-pending">
+                                Not enrolled
+                            </span>
+                        }
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+@* ── Document upload section ── *@
+<div class="section-card">
+    <h2>Upload document</h2>
+    <p class="text-muted" style="margin-bottom:1rem">
+        Upload supporting documents for your bursary application.
+    </p>
+
+    <div class="upload-area">
+        @* InputFile is Blazor's built-in file picker component *@
+        <InputFile OnChange="HandleFileSelected"
+                   accept=".pdf,.jpg,.png,.docx" />
+
+        @* Show selected file name after the user picks a file *@
+        @if (uploadMessage != null)
+        {
+            <p class="upload-ok">@uploadMessage</p>
+        }
+    </div>
+    <small class="text-muted">
+        Accepted: PDF, JPG, PNG, Word documents (max 5 MB)
+    </small>
+</div>
+
+@code {
+    // ── Exapmple for mocking data in production, inject context from AppDbContext
+    //    and load the logged-in student's real data ──
+
+    private List<WorkshopItem> workshops = new()
+    {
+        new WorkshopItem("CV Writing",        new DateTime(2026, 4, 10), true),
+        new WorkshopItem("Interview Prep",    new DateTime(2026, 4, 17), true),
+        new WorkshopItem("Excel Basics",      new DateTime(2026, 4, 24), false),
+        new WorkshopItem("Financial Lit.",    new DateTime(2026, 5,  1), false),
+    };
+
+    private string? uploadMessage; // null = nothing selected yet
+
+    // Called when the user picks a file.
+    // Front-end only — shows file name, no actual storage.
+    private void HandleFileSelected(InputFileChangeEventArgs e)
+    {
+        var file = e.File;
+        uploadMessage = $"Selected: {file.Name} ({file.Size / 1024} KB)";
+    }
+
+    // Simple record type for workshop rows
+    private record WorkshopItem(string Name, DateTime Date, bool Enrolled);
+}

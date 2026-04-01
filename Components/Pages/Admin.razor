@@ -1,0 +1,201 @@
+﻿@page "/admin"
+@using TTI_StudentCampusHub.Models
+@using TTI_StudentCampusHub.Data
+@using Microsoft.EntityFrameworkCore
+@inject AppDbContext Db
+@rendermode InteractiveServer
+
+<PageTitle>Admin Panel — TTI Student Hub</PageTitle>
+
+<div class="page-header">
+    <div>
+        <h1>Skills development tracker</h1>
+        <p class="text-muted">Manage student progress and bursary applications.</p>
+    </div>
+</div>
+
+@* ── Summary stat cards ── *@
+<div class="stats-row">
+    <div class="stat-card">
+        <span class="stat-label">Total students</span>
+        <span class="stat-value">@students.Count</span>
+    </div>
+    <div class="stat-card">
+        <span class="stat-label">Applications</span>
+        <span class="stat-value">@applications.Count</span>
+    </div>
+    <div class="stat-card">
+        <span class="stat-label">Pending review</span>
+        <span class="stat-value">
+            @applications.Count(a => a.Status == "Pending")
+        </span>
+    </div>
+</div>
+
+@* ── Student skills progress table ── *@
+<div class="section-card">
+    <h2>Student progress</h2>
+    <div style="overflow-x:auto">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Student</th>
+                    <th>Student no.</th>
+                    <th>Bursary (R)</th>
+                    <th>CV Writing</th>
+                    <th>Interview Prep</th>
+                    <th>Excel Basics</th>
+                    <th>Financial Lit.</th>
+                    <th>Progress</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var s in students)
+                {
+                    <tr>
+                        <td><strong>@s.StudentName</strong></td>
+                        <td>@s.StudentNumber</td>
+                        <td>@s.BursaryAmount.ToString("N0")</td>
+
+                        @* Each checkbox calls ToggleModule when ticked/unticked *@
+                        <td>
+                            <input type="checkbox" checked="@s.CVWriting"
+                                   @onchange="e => ToggleModule(s, nameof(s.CVWriting),
+                                                            (bool)e.Value!)" />
+</td>
+                        <td>
+                            <input type="checkbox" checked="@s.InterviewPrep"
+                                   @onchange="e => ToggleModule(s, nameof(s.InterviewPrep),
+                                                            (bool)e.Value!)" />
+</td>
+                        <td>
+                            <input type="checkbox" checked="@s.ExcelBasics"
+                                   @onchange="e => ToggleModule(s, nameof(s.ExcelBasics),
+                                                            (bool)e.Value!)" />
+</td>
+                        <td>
+                            <input type="checkbox" checked="@s.FinancialLiteracy"
+                                   @onchange="e => ToggleModule(s,
+                                                            nameof(s.FinancialLiteracy),
+                                                                           (bool)e.Value!)" />
+</td>
+
+                        @* Progress bar — width is set from ProgressPercent *@
+                        <td>
+                            <div class="progress-track">
+                                <div class="progress-fill @ProgressClass(s.ProgressPercent)"
+                                     style="width:@s.ProgressPercent%">
+                                    @s.ProgressPercent%
+                                </div>
+                            </div>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+@* ── Bursary applications table ── *@
+<div class="section-card">
+    <h2>Bursary applications</h2>
+
+    @if (!applications.Any())
+    {
+        <p class="text-muted">
+            No applications yet. Submit one via the Apply page.
+        </p>
+    }
+    else
+    {
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Reference</th>
+                    <th>Name</th>
+                    <th>University</th>
+                    <th>Submitted</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var app in applications)
+                {
+                    <tr>
+                        <td>
+                            <code style="font-size:12px">
+                                @app.ReferenceNumber
+                            </code>
+                        </td>
+                        <td>@app.FullName</td>
+                        <td>@app.University</td>
+                        <td>@app.SubmittedAt.ToString("dd MMM yyyy")</td>
+                        <td>
+                            <span class="status-badge @StatusClass(app.Status)">
+                                @app.Status
+                            </span>
+                        </td>
+                        <td>
+                            @* Disable button if already in that state *@
+                            <button class="btn-sm btn-approve"
+                                    @onclick='() => SetStatus(app, "Approved")'
+                                    disabled='@(app.Status == "Approved")'>
+                                Approve
+                            </button>
+                            <button class="btn-sm btn-reject"
+                                    @onclick='() => SetStatus(app, "Rejected")'
+                                    disabled='@(app.Status == "Rejected")'>
+                                Reject
+                            </button>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+</div>
+
+@code {
+    private List<StudentProgress> students = new();
+    private List<BursaryApplication> applications = new();
+
+    // Load all data when this page first renders
+    protected override async Task OnInitializedAsync()
+    {
+        students = await Db.StudentProgresses.ToListAsync();
+        applications = await Db.BursaryApplications.ToListAsync();
+    }
+
+    // Toggle a module checkbox — uses reflection to set property by name
+    private async Task ToggleModule(StudentProgress s, string module, bool value)
+    {
+        typeof(StudentProgress).GetProperty(module)?.SetValue(s, value);
+        await Db.SaveChangesAsync();
+        StateHasChanged(); // Re-renders progress bar immediately
+    }
+
+    // Approve or reject — updates DB and UI instantly
+    private async Task SetStatus(BursaryApplication app, string status)
+    {
+        app.Status = status;
+        await Db.SaveChangesAsync();
+    }
+
+    // Returns CSS class for the progress bar based on percentage
+    private string ProgressClass(int pct) => pct switch
+    {
+        100 => "p-100",
+        >= 75 => "p-75",
+        >= 50 => "p-50",
+        _ => "p-low"
+    };
+
+    // Returns CSS class for the status badge
+    private string StatusClass(string s) => s switch
+    {
+        "Approved" => "status-approved",
+        "Rejected" => "status-rejected",
+        _ => "status-pending"
+    };
+}

@@ -1,0 +1,33 @@
+﻿@* Sidebar navigation — shown on every page *@
+
+<nav class="sidebar">
+
+    @* Logo / brand area at top of sidebar *@
+    <div class="sidebar-brand">
+        <div class="brand-icon">T</div>
+        <img src="path/to/your/logo.png" alt="Company Logo" width="50" height="50">
+        <span class="brand-text">TTI Student Campus Hub</span>
+    </div>
+
+    <ul class="nav-list">
+        <li>
+            @* Match="All" means only highlight when on exact "/" path *@
+            <NavLink href="/" Match="NavLinkMatch.All"
+                     class="nav-link" ActiveClass="nav-link-active">
+                Dashboard
+            </NavLink>
+        </li>
+        <li>
+            <NavLink href="/apply"
+                     class="nav-link" ActiveClass="nav-link-active">
+                Apply for bursary
+            </NavLink>
+        </li>
+        <li>
+            <NavLink href="/admin"
+                     class="nav-link" ActiveClass="nav-link-active">
+                Admin Station
+            </NavLink>
+        </li>
+    </ul>
+</nav>
