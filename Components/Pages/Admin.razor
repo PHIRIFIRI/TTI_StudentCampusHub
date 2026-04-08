@@ -9,11 +9,20 @@
 <PageTitle>Admin Panel — TTI Student Hub</PageTitle>
 
 <div class="page-header">
-    <div style="display:flex; align-items:center; gap:12px;">
+    <div style="display:flex; align-items:center;">
         <img src="/Images/TTI-Group-Site-logo.png" alt="TTI logo" class="header-logo" width="105" height="110" />
         <div>
             <h1>Skills development tracker</h1>
             <p class="text-muted">Manage student progress and bursary applications.</p>
+            @* Show inline error if any database operation fails *@
+            @if (errorMsg != null)
+            {
+                <div style="background:#fee2e2;border-left:3px solid #dc2626;
+                    border-radius:0 8px 8px 0;padding:0.7rem 1rem;
+                    font-size:13px;color:#7f1d1d;margin-bottom:1rem">
+                    @errorMsg
+                </div>
+            }
         </div>
     </div>
 </div>
@@ -166,45 +175,106 @@
 @*The [Authorize] attribute will redirect unauthenticated users to the login page, and show an "Access Denied" message to authenticated users without the required role. Make sure your authentication setup supports roles and that you have an admin user assigned to the "Admin" role. *@
 @*@attribute [Authorize(Roles = "Admin")]*@
 
-
 @code {
     private List<StudentProgress> students = new();
     private List<BursaryApplication> applications = new();
+    private string? errorMsg = null;  // shows inline errors
 
-    // Load all data when this page first renders
-    protected override async Task OnInitializedAsync()
+    // Runs once when the admin page first loads
+    /*protected override async Task OnInitializedAsync()
     {
-        students = await Db.StudentProgresses.ToListAsync();
-        applications = await Db.BursaryApplications.ToListAsync();
-    }
-
-    // Toggle a module checkbox — uses reflection to set property by name
-    private async Task ToggleModule(StudentProgress s, string module, bool value)
-    {
-        typeof(StudentProgress).GetProperty(module)?.SetValue(s, value);
-        await Db.SaveChangesAsync();
-        StateHasChanged(); // Re-renders progress bar immediately
-    }
-
-    // Updated SetStatus — saves status change AND writes an audit log entry
-    private async Task SetStatus(BursaryApplication app, string status)
-    {
-        var previousStatus = app.Status;
-        app.Status = status;
-
-        // Write an audit log row — who changed what and when
-        Db.AuditLogs.Add(new AuditLog
+        // Redirect to login if not authenticated
+        if (!Auth.IsLoggedIn)
         {
-            PerformedBy = "Admin",   // Replace with real username from auth
-            Action = $"Application status changed: {previousStatus} → {status}",
-            RecordReference = app.ReferenceNumber,   // Reference only, no personal data
-            Timestamp = DateTime.UtcNow
-        });
+            Nav.NavigateTo("/login");
+            return;
+        }
+        await LoadData();
+    }*/
 
-        await Db.SaveChangesAsync();
-        StateHasChanged();
+    // Separate load method — called on init and after changes
+    private async Task LoadData()
+    {
+        try
+        {
+            students = await Db.StudentProgresses
+                .ToListAsync();
+            applications = await Db.BursaryApplications
+                .OrderByDescending(a => a.SubmittedAt)
+                .ToListAsync();
+        }
+        catch (Exception ex)
+        {
+            errorMsg = $"Could not load data: {ex.Message}";
+        }
     }
-    // Returns CSS class for the progress bar based on percentage
+
+    // Toggles a module checkbox and saves to database.
+    // Uses reflection to set the correct property by name.
+    private async Task ToggleModule(
+        StudentProgress s, string module, bool value)
+    {
+        errorMsg = null;
+        try
+        {
+            // Set the property (e.g. CVWriting = true)
+            typeof(StudentProgress)
+                .GetProperty(module)?
+                .SetValue(s, value);
+
+            // Save to SQLite
+            Db.StudentProgresses.Update(s);
+            await Db.SaveChangesAsync();
+
+            // Re-render the progress bar immediately
+            StateHasChanged();
+        }
+        catch (Exception ex)
+        {
+            errorMsg = $"Could not save: {ex.Message}";
+            // Reload to restore the correct state from DB
+            await LoadData();
+            StateHasChanged();
+        }
+    }
+
+    // Approve or reject a bursary application
+    private async Task SetStatus(
+        BursaryApplication app, string status)
+    {
+        errorMsg = null;
+        try
+        {
+            app.Status = status;
+            Db.BursaryApplications.Update(app);
+
+            // Write an audit log entry
+            Db.AuditLogs.Add(new AuditLog
+            {
+                PerformedBy = "Admin",
+                Action = $"Status changed to {status}",
+                RecordReference = app.ReferenceNumber,
+                Timestamp = DateTime.UtcNow
+            });
+
+            await Db.SaveChangesAsync();
+            StateHasChanged();
+        }
+        catch (Exception ex)
+        {
+            errorMsg = $"Could not update status: {ex.Message}";
+            await LoadData();
+            StateHasChanged();
+        }
+    }
+
+   /* private void Logout()
+    {
+        Auth.Logout();
+        Nav.NavigateTo("/login");
+    }*/
+
+    // Returns CSS class for the progress bar colour
     private string ProgressClass(int pct) => pct switch
     {
         100 => "p-100",

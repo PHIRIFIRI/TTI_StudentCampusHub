@@ -5,17 +5,26 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <base href="/" />
-    <ResourcePreloader />
-    <link rel="stylesheet" href="@Assets["app.css"]" />
-    <link rel="stylesheet" href="@Assets["TTI_StudentCampusHub.styles.css"]" />
-    <ImportMap />
-    <HeadOutlet @rendermode="InteractiveServer" />
+    <link rel="stylesheet" href="app.css" />
+    <link rel="stylesheet" href="TTI_StudentCampusHub.styles.css" />
+    <HeadOutlet />
 </head>
 
 <body>
-    <Routes @rendermode="InteractiveServer" />
-    <ReconnectModal />
-    <script src="@Assets["_framework/blazor.web.js"]"></script>
+    <Routes />
+
+    <!-- Blazor Server script — connects SignalR WebSocket -->
+    <script src="_framework/blazor.server.js"></script>
+
+    <!-- Reconnect automatically if Render's connection drops -->
+    <script>
+        Blazor.start({
+        reconnectionOptions: {
+        maxRetries: 10,
+        retryIntervalMilliseconds: 2000
+        }
+        });
+    </script>
 </body>
 
 </html>

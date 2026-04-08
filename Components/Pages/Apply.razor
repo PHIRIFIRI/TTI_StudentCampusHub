@@ -1,30 +1,35 @@
 ﻿@page "/apply"
-@using TTI_StudentCampusHub.Data
 @using TTI_StudentCampusHub.Models
-@inject AppDbContext Db            /* Inject database context */
-@inject NavigationManager Nav    /* For redirecting after submit */
+@using TTI_StudentCampusHub.Data
+@inject AppDbContext Db
+@inject NavigationManager Nav
 @rendermode InteractiveServer
 
 <PageTitle>Apply — TTI Student Hub</PageTitle>
 
 <div class="page-header">
     <div>
-        <img src="/Images/TTI-Group-Site-logo.png" alt="TTI logo" class="header-logo" width="105" height="110" />
         <h1>Bursary application</h1>
         <p class="text-muted">
-            Complete all fields. Your reference number is generated on submission.
+            Complete all fields. Your reference number
+            is generated on submission.
         </p>
     </div>
 </div>
 
 <div class="section-card" style="max-width:640px">
 
-    @* EditForm replaces <form> in Blazor.
-       OnValidSubmit only fires when all [Required] fields pass. *@
+    <!-- Show error banner if submission failed -->
+    @if (errorMessage != null)
+    {
+        <div style="background:#fee2e2;border-left:3px solid #dc2626;
+            border-radius:0 8px 8px 0;padding:0.7rem 1rem;
+            font-size:13px;color:#7f1d1d;margin-bottom:1rem">
+            @errorMessage
+        </div>
+    }
+
     <EditForm Model="application" OnValidSubmit="HandleSubmit">
-
-
-        @* This component reads [Required] attributes from the model *@
         <DataAnnotationsValidator />
 
         <div class="form-group">
@@ -58,12 +63,13 @@
             <label>Financial need statement</label>
             <InputTextArea @bind-Value="application.FinancialNeedStatement"
                            class="form-input" rows="5"
-                           placeholder="Describe your situation and why you need this bursary..." />
+                           placeholder="Describe your financial situation..." />
             <ValidationMessage For="() => application.FinancialNeedStatement"
                                class="validation-msg" />
         </div>
 
-        <button type="submit" class="btn-primary" disabled="@isSubmitting">
+        <button type="submit" class="btn-primary"
+                disabled="@isSubmitting">
             @(isSubmitting ? "Submitting..." : "Submit application")
         </button>
 
@@ -71,30 +77,39 @@
 </div>
 
 @code {
-    // The form is bound to this object — Blazor updates it live
     private BursaryApplication application = new();
-
-    // Prevents double-submit while saving
     private bool isSubmitting = false;
+    private string? errorMessage = null;
 
     private async Task HandleSubmit()
     {
         isSubmitting = true;
+        errorMessage = null;
 
-        // Generate a unique reference: TTI-2026-AB12CD
-        // Guid gives us a random string; we take the first 6 chars
-        application.ReferenceNumber =
-            $"TTI-{DateTime.Now.Year}-" +
-            Guid.NewGuid().ToString("N")[..6].ToUpper();
+        try
+        {
+            // Generate unique reference number: TTI-2026-AB12CD
+            application.ReferenceNumber =
+                $"TTI-{DateTime.Now.Year}-" +
+                Guid.NewGuid().ToString("N")[..6].ToUpper();
 
-        application.SubmittedAt = DateTime.Now;
-        application.Status = "Pending";
+            application.SubmittedAt = DateTime.Now;
+            application.Status = "Pending";
 
-        // Save the application to SQLite
-        Db.BursaryApplications.Add(application);
-        await Db.SaveChangesAsync();
+            // Save to SQLite database
+            Db.BursaryApplications.Add(application);
+            await Db.SaveChangesAsync();
 
-        // Redirect to confirmation page, passing the ref number in URL
-        Nav.NavigateTo($"/confirmation/{application.ReferenceNumber}");
+            // Navigate to confirmation page with reference number
+            Nav.NavigateTo(
+                $"/confirmation/{application.ReferenceNumber}");
+        }
+        catch (Exception ex)
+        {
+            // Show error on the form instead of crashing to error page
+            errorMessage = $"Submission failed: {ex.Message}. " +
+                            "Please try again or contact support.";
+            isSubmitting = false;
+        }
     }
 }
