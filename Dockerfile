@@ -1,37 +1,36 @@
-# ── Stage 1: Build the app ──────────────────────────
-# Use the official .NET 8 SDK image to compile the code
-FROM mcr.microsoft.com/dotnet/sdk:8.0 AS build
+# ── Stage 1: Build ───────────────────────────────────
+# .NET 10 SDK — matches your project's target framework
+FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 
-# Set working directory inside the container
 WORKDIR /src
 
-# Copy the project file first (for layer caching)
+# Copy project file first (Docker caches this layer for speed)
 COPY ["TTI_StudentCampusHub.csproj", "."]
 
 # Restore NuGet packages
-RUN dotnet restore "./TTI_StudentCampusHub.csproj"
+RUN dotnet restore "TTI_StudentCampusHub.csproj"
 
-# Copy all remaining source files
+# Copy all source files into the container
 COPY . .
 
-# Build and publish a release version to the /app folder
+# Publish a release build to /app/publish
 RUN dotnet publish "TTI_StudentCampusHub.csproj" \
     -c Release \
     -o /app/publish \
     --no-restore
 
-# ── Stage 2: Run the app ─────────────────────────────
-# Use the smaller ASP.NET runtime image (not the full SDK)
-FROM mcr.microsoft.com/dotnet/aspnet:8.0 AS final
+# ── Stage 2: Run ─────────────────────────────────────
+# Smaller runtime-only image — no SDK overhead in production
+FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS final
 
 WORKDIR /app
 
-# Copy the published files from Stage 1
+# Copy the published output from Stage 1
 COPY --from=build /app/publish .
 
-# Render passes the PORT environment variable.
-# This tells ASP.NET Core to listen on that port.
+# Render injects PORT as an environment variable.
+# This tells ASP.NET Core which port to listen on.
 ENV ASPNETCORE_URLS=http://+:${PORT:-10000}
 
-# Start the application
+# Start the app — use YOUR actual project dll name
 ENTRYPOINT ["dotnet", "TTI_StudentCampusHub.dll"]
