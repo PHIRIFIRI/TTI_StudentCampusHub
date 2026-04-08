@@ -16,5 +16,10 @@
         // Each DbSet = one table in SQLite
         public DbSet<BursaryApplication> BursaryApplications { get; set; }
         public DbSet<StudentProgress> StudentProgresses { get; set; }
+
+        public DbSet<AuditLog> AuditLogs { get; set; }  // By adding this class line
+        //This will create a new table in the SQLite database to store audit logs,
+        //allowing us to keep track of important admin actions with details on who performed the action,
+        //what the action was, and when it occurred.
     }
 }

@@ -63,6 +63,38 @@ body {
     border-bottom: 1px solid rgba(255,255,255,0.1);
 }
 
+/* Logo image inside sidebar-brand */
+    .sidebar-brand img {
+        width: 100px;
+        height: 100px;
+        object-fit: cover;
+        border-radius: 10px;
+        display: inline-block;
+        background-image: url('/Images/TTI-Group-Site-logo.png');
+        background-size:auto;
+
+    }
+
+img {
+    width: 100%; /* Resizes image to the width of its container */
+    height: auto; /* Maintains the original aspect ratio */
+}
+
+.sidebar-brand .brand-text {
+    color: #fff;
+    font-weight: 600;
+    font-size: 14px;
+    line-height: 1;
+}
+
+/* Small logo used in page headers */
+.header-logo {
+    width: 10px;
+    height: 15px;
+    object-fit: cover;
+    border-radius: 6px;
+}
+
 .brand-icon {
     width: 36px;
     height: 36px;

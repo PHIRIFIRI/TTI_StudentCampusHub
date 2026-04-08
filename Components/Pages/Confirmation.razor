@@ -1,98 +1,21 @@
-﻿@page "/apply"
+﻿@page "/confirmation/{ReferenceNumber}"
+@using Microsoft.AspNetCore.Components
 @using TTI_StudentCampusHub.Models
-@using TTI_StudentCampusHub.Data
-@inject AppDbContext Db              /* Inject database context */
-@inject NavigationManager Nav        /* For redirecting after submit */
 @rendermode InteractiveServer
 
-<PageTitle>Apply — TTI Student Hub</PageTitle>
+<PageTitle>Application submitted — TTI Student Hub</PageTitle>
 
-<div class="page-header">
-    <div>
-        <h1>Bursary application</h1>
-        <p class="text-muted">
-            Complete all fields. Your reference number is generated on submission.
-        </p>
+<div class="confirm-wrap">
+    <div class="confirm-card">
+        <div class="check-circle">✓</div>
+        <h2>Application submitted</h2>
+        <p class="text-muted">Thank you — your bursary application has been received.</p>
+        <div class="ref-box">@ReferenceNumber</div>
+        <p>If you need to apply again, go back to the <a href="/apply">Apply</a> page.</p>
     </div>
 </div>
 
-<div class="section-card" style="max-width:640px">
-
-    @* EditForm replaces <form> in Blazor.
-       OnValidSubmit only fires when all [Required] fields pass. *@
-    <EditForm Model="application" OnValidSubmit="HandleSubmit">
-
-        @* This component reads [Required] attributes from the model *@
-        <DataAnnotationsValidator />
-
-        <div class="form-group">
-            <label>Full name</label>
-            <InputText @bind-Value="application.FullName"
-                       class="form-input"
-                       placeholder="e.g. Thabo Mokoena" />
-            <ValidationMessage For="() => application.FullName"
-                               class="validation-msg" />
-        </div>
-
-        <div class="form-group">
-            <label>Student number</label>
-            <InputText @bind-Value="application.StudentNumber"
-                       class="form-input"
-                       placeholder="e.g. 2021045678" />
-            <ValidationMessage For="() => application.StudentNumber"
-                               class="validation-msg" />
-        </div>
-
-        <div class="form-group">
-            <label>University</label>
-            <InputText @bind-Value="application.University"
-                       class="form-input"
-                       placeholder="e.g. University of Johannesburg" />
-            <ValidationMessage For="() => application.University"
-                               class="validation-msg" />
-        </div>
-
-        <div class="form-group">
-            <label>Financial need statement</label>
-            <InputTextArea @bind-Value="application.FinancialNeedStatement"
-                           class="form-input" rows="5"
-                           placeholder="Describe your situation and why you need this bursary..." />
-            <ValidationMessage For="() => application.FinancialNeedStatement"
-                               class="validation-msg" />
-        </div>
-
-        <button type="submit" class="btn-primary" disabled="@isSubmitting">
-            @(isSubmitting ? "Submitting..." : "Submit application")
-        </button>
-
-    </EditForm>
-</div>
-
 @code {
-    // The form is bound to this object — Blazor updates it live
-    private BursaryApplication application = new();
-
-    // Prevents double-submit while saving
-    private bool isSubmitting = false;
-
-    private async Task HandleSubmit()
-    {
-        isSubmitting = true;
-
-        // Generate a unique reference: TTI-2026-AB12CD
-        // Guid gives us a random string; we take the first 6 chars
-        application.ReferenceNumber =
-            $"TTI-{DateTime.Now.Year}-" +
-            Guid.NewGuid().ToString("N")[..6].ToUpper();
-
-        application.SubmittedAt = DateTime.Now;
-        application.Status = "Pending";
-
-        // Save the application to SQLite
-        Db.BursaryApplications.Add(application);
-        await Db.SaveChangesAsync();
-
-        // Redirect to confirmation page, passing the ref number in URL
-        Nav.NavigateTo($"/confirmation/{application.ReferenceNumber}");
-    }
+    [Parameter]
+    public string ReferenceNumber { get; set; } = string.Empty;
 }
