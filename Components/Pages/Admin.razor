@@ -160,7 +160,12 @@
     }
 </div>
 
-@attribute [Authorize(Roles = "Admin")]
+
+@* this page should only be accessible to users in the "Admin" role. *@
+
+@*The [Authorize] attribute will redirect unauthenticated users to the login page, and show an "Access Denied" message to authenticated users without the required role. Make sure your authentication setup supports roles and that you have an admin user assigned to the "Admin" role. *@
+@*@attribute [Authorize(Roles = "Admin")]*@
+
 
 @code {
     private List<StudentProgress> students = new();

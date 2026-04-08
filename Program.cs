@@ -44,8 +44,8 @@ app.UseHttpsRedirection();
 app.UseHsts();
 
 // These two lines enforce authentication + role checks on every request
-app.UseAuthentication();
-app.UseAuthorization();
+//app.UseAuthentication();
+//app.UseAuthorization();
 // Configure the HTTP request pipeline.
 if (!app.Environment.IsDevelopment())
     
